@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17794f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Ovozli jadval</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one working column. A toolbar card on top, then a virtualized sheet (only visible rows exist in the DOM) that scrolls inside its own frame. */
+:root {
+  --bg: #f3f6f4;
+  --surface: #ffffff;
+  --fg: #15201b;
+  --muted: #566660;
+  --line: #d3dbd7;
+  --head: #e8eeeb;
+  --accent: #17794f;
+  --accent-fg: #ffffff;
+  --accent-soft: #dcefe5;
+  --danger: #b3261e;
+  --danger-soft: #f8e1df;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --colw: 120px;
+  --rnw: 52px;
+  --rowh: 34px;
+  --hdrh: 32px;
+  --totalw: 3172px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1512;
+    --surface: #17201b;
+    --fg: #e6eee9;
+    --muted: #93a49b;
+    --line: #2b3832;
+    --head: #1d2823;
+    --accent: #3fbf88;
+    --accent-fg: #07140e;
+    --accent-soft: #1c3a2d;
+    --danger: #f0867f;
+    --danger-soft: #3a1f1d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1512;
+  --surface: #17201b;
+  --fg: #e6eee9;
+  --muted: #93a49b;
+  --line: #2b3832;
+  --head: #1d2823;
+  --accent: #3fbf88;
+  --accent-fg: #07140e;
+  --accent-soft: #1c3a2d;
+  --danger: #f0867f;
+  --danger-soft: #3a1f1d;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-block: 20px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.7rem; line-height: 1.15; margin: 0 0 4px; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); max-width: 65ch; }
+
+.bar { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; }
+.ctl { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lbl { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--fg); font: 500 14px var(--font-body); padding: 8px 14px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+select, input[type="range"] { font: inherit; color: var(--fg); }
+select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+input[type="range"] { accent-color: var(--accent); width: 170px; max-width: 100%; margin: 0; }
+.val { font-variant-numeric: tabular-nums; font-weight: 600; }
+.chk { display: flex; align-items: flex-start; gap: 8px; max-width: 300px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.chk input { accent-color: var(--accent); margin: 2px 0 0; width: 16px; height: 16px; flex: none; }
+
+.mic { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-fg); font: 600 15px var(--font-body); cursor: pointer; }
+.mic svg { width: 20px; height: 20px; flex: none; }
+.mic:disabled { opacity: .5; cursor: not-allowed; }
+.mic.on { animation: ring 1.6s ease-out infinite; }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
+@media (prefers-reduced-motion: reduce) { .mic.on { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 40%, transparent); } }
+
+button:focus-visible, select:focus-visible, input[type="range"]:focus-visible, .chk input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.status { color: var(--muted); min-height: 1.5em; flex: 1 1 260px; min-width: 0; }
+.status.err { color: var(--danger); }
+.cellname { font-variant-numeric: tabular-nums; color: var(--muted); }
+.cellname b { color: var(--fg); font-weight: 600; }
+
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 500 14px var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+
+.sheet { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: auto; height: min(66vh, 640px); background: var(--surface); overscroll-behavior: contain; }
+.hdr { position: sticky; top: 0; z-index: 4; display: flex; width: var(--totalw); height: var(--hdrh); background: var(--head); }
+.hdr div { flex: none; width: var(--colw); box-sizing: border-box; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); line-height: var(--hdrh); }
+.hdr .corner { position: sticky; left: 0; z-index: 5; width: var(--rnw); background: var(--head); }
+.body { position: relative; width: var(--totalw); }
+.rw { position: absolute; left: 0; display: flex; height: var(--rowh); width: var(--totalw); }
+.rw .rn { position: sticky; left: 0; z-index: 2; flex: none; width: var(--rnw); box-sizing: border-box; background: var(--head); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; font-size: 12px; color: var(--muted); line-height: var(--rowh); font-variant-numeric: tabular-nums; }
+.rw .cl { flex: none; width: var(--colw); box-sizing: border-box; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0 10px; line-height: var(--rowh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: cell; }
+.ed { position: absolute; left: 0; top: 0; z-index: 1; width: var(--colw); height: var(--rowh); box-sizing: border-box; border: 0; padding: 0 10px; font: inherit; font-size: 16px; background: var(--accent-soft); color: var(--fg); box-shadow: inset 0 0 0 2px var(--accent); outline: none; border-radius: 0; }
+.ed.live { color: var(--muted); font-style: italic; }
+.ed::placeholder { color: var(--muted); opacity: .8; }
+
+#fallbackBox { display: none; flex-direction: column; gap: 6px; }
+#fallbackBox textarea { width: 100%; box-sizing: border-box; min-height: 110px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+</style>
+
+</head>
+<body>
+<script>
+(function () {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var LANGS = { uz: "uz-UZ", ru: "ru-RU", en: "en-US" };
+  var subs = { partial: [], final: [], state: [] };
+  var state = "idle", want = false, rec = null, lang = "";
+  var pending = null, endReason = "stopped", restarting = false, restartT = 0;
+
+  function emit(k, v) { subs[k].slice().forEach(function (f) { try { f(v); } catch (e) {} }); }
+  function setState(s, reason) { state = s; emit("state", reason ? { state: s, reason: reason } : { state: s }); }
+  function settle(ok, err) {
+    if (!pending) return;
+    var p = pending;
+    pending = null;
+    if (ok) p.resolve(); else p.reject(err);
+  }
+  function finishIdle() {
+    rec = null;
+    restarting = false;
+    clearTimeout(restartT);
+    settle(false, { code: "stopped", message: "stopped" });
+    var why = endReason;
+    endReason = "stopped";
+    want = false;
+    setState("idle", why);
+  }
+  function fail(code) {
+    want = false;
+    endReason = code;
+    settle(false, { code: code, message: code });
+  }
+
+  function begin() {
+    restarting = false;
+    var r = new SR();
+    rec = r;
+    r.lang = lang;
+    r.continuous = false;
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    r.onstart = function () {
+      if (state === "starting") { setState("listening"); settle(true); }
+    };
+    r.onresult = function (e) {
+      var interim = "";
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var res = e.results[i];
+        var t = res[0].transcript;
+        if (res.isFinal) {
+          emit("partial", { text: "" });
+          if (t.trim()) emit("final", { text: " " + t.trim() });
+        } else interim += t;
+      }
+      if (interim.trim()) emit("partial", { text: interim.trim() });
+    };
+    r.onerror = function (e) {
+      var er = e && e.error;
+      if (er === "not-allowed" || er === "service-not-allowed") fail("not_granted");
+      else if (er === "language-not-supported") fail("unavailable");
+      else if (er === "network" || er === "audio-capture") fail("upstream_error");
+    };
+    r.onend = function () {
+      if (rec !== r) return;
+      if (want) {
+        restarting = true;
+        restartT = setTimeout(function () {
+          if (!want) return;
+          try { begin(); } catch (e) { fail("upstream_error"); finishIdle(); }
+        }, 120);
+        return;
+      }
+      finishIdle();
+    };
+    r.start();
+  }
+
+  var api = {
+    start: function (opts) {
+      return new Promise(function (resolve, reject) {
+        if (want) { resolve(); return; }
+        var l = opts && opts.language;
+        lang = (l && (LANGS[l] || l)) || navigator.language || "en-US";
+        want = true;
+        endReason = "stopped";
+        pending = { resolve: resolve, reject: reject };
+        setState("starting");
+        try { begin(); } catch (e) { fail("upstream_error"); finishIdle(); }
+      });
+    },
+    stop: function () {
+      want = false;
+      if (state === "idle") return Promise.resolve();
+      if (restarting || !rec) { finishIdle(); return Promise.resolve(); }
+      setState("finishing");
+      try { rec.stop(); } catch (e) { finishIdle(); }
+      return Promise.resolve();
+    },
+    active: function () { return state !== "idle"; },
+    onPartial: function (f) { subs.partial.push(f); return function () { subs.partial = subs.partial.filter(function (x) { return x !== f; }); }; },
+    onFinal: function (f) { subs.final.push(f); return function () { subs.final = subs.final.filter(function (x) { return x !== f; }); }; },
+    onState: function (f) { subs.state.push(f); return function () { subs.state = subs.state.filter(function (x) { return x !== f; }); }; }
+  };
+
+  window.claude = {
+    use: function (name) { return Promise.resolve(name === "dictation" && SR ? api : null); }
+  };
+})();
+</script>
+<div class="wrap">
+  <header>
+    <h1>Ovozli jadval</h1>
+    <p class="lead">Katakni tanlang va gapiring. Siz jim qolsangiz, kursor o'zi keyingi katakka o'tadi. 1000 qator, A dan Z gacha ustunlar.</p>
+  </header>
+
+  <section class="bar" aria-label="Boshqaruv">
+    <div class="ctl">
+      <span class="lbl">Ovoz</span>
+      <button class="mic" id="mic" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+        <span id="micText">Tekshirilmoqda</span>
+      </button>
+    </div>
+    <div class="ctl">
+      <span class="lbl">Keyingi katak</span>
+      <div class="seg" role="group" aria-label="Keyingi katak yo'nalishi">
+        <button type="button" id="dirDown" aria-pressed="true">Pastga ↓</button>
+        <button type="button" id="dirRight" aria-pressed="false">O'ngga →</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label class="lbl" for="pause">Pauza: <span class="val" id="pauseVal">1,0 s</span></label>
+      <input type="range" id="pause" min="500" max="3000" step="250" value="1000">
+    </div>
+    <div class="ctl">
+      <label class="lbl" for="lang">Til</label>
+      <select id="lang">
+        <option value="">Avtomatik</option>
+        <option value="uz">O'zbekcha</option>
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+    <div class="ctl">
+      <label class="chk" for="kbMode"><input type="checkbox" id="kbMode"><span>Klaviatura diktovkasi: yozish to'xtagach keyingi katakka o'tish</span></label>
+    </div>
+  </section>
+
+  <div class="row">
+    <div class="status" id="status" role="status" aria-live="polite">Mikrofon tekshirilmoqda…</div>
+    <div class="cellname">Faol katak: <b id="cellName">A1</b></div>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="hdr" id="hdr"></div>
+    <div class="body" id="body">
+      <input class="ed" id="ed" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Faol katak">
+    </div>
+  </div>
+
+  <div class="acts">
+    <button type="button" class="btn primary" id="copy">Excel uchun nusxa olish</button>
+    <button type="button" class="btn" id="clear">Tozalash</button>
+  </div>
+  <div id="fallbackBox">
+    <span class="lbl">Matnni belgilab nusxa oling (Ctrl+C), keyin Excel'ga qo'ying</span>
+    <textarea id="fallbackText" readonly></textarea>
+  </div>
+</div>
+
+<script>
+(function () {
+  var ROWS = 1000, COLS = 26;
+  var COLW = 120, RNW = 52, ROWH = 34, HDRH = 32, BUF = 8;
+  var KEY = "ovozli-jadval-v2", OLD_KEY = "ovozli-jadval-v1";
+  var data = [], cur = { r: 0, c: 0 };
+  var dir = "down", pauseMs = 1000, partial = "", kbMode = null;
+  var dict = null, timer = 0, fallbackTimer = 0, kbTimer = 0, saveTimer = 0, clearTimer = 0, rafId = 0;
+  var rendered = new Map();
+  var $ = function (id) { return document.getElementById(id); };
+  var sheet = $("sheet"), body = $("body"), ed = $("ed");
+
+  function colName(i) { return String.fromCharCode(65 + i); }
+
+  var rootStyle = document.documentElement.style;
+  rootStyle.setProperty("--colw", COLW + "px");
+  rootStyle.setProperty("--rnw", RNW + "px");
+  rootStyle.setProperty("--rowh", ROWH + "px");
+  rootStyle.setProperty("--hdrh", HDRH + "px");
+  rootStyle.setProperty("--totalw", (RNW + COLS * COLW) + "px");
+  body.style.height = (ROWS * ROWH) + "px";
+
+  for (var r0 = 0; r0 < ROWS; r0++) { data[r0] = []; for (var c0 = 0; c0 < COLS; c0++) data[r0][c0] = ""; }
+
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var s2 = JSON.parse(raw);
+      if (s2 && s2.cells) {
+        Object.keys(s2.cells).forEach(function (k) {
+          var p = k.split(",");
+          var rr = Number(p[0]), cc = Number(p[1]);
+          if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && typeof s2.cells[k] === "string") data[rr][cc] = s2.cells[k];
+        });
+        if (s2.dir === "right") dir = "right";
+        if (typeof s2.pause === "number" && s2.pause >= 500 && s2.pause <= 3000) pauseMs = s2.pause;
+        if (typeof s2.kb === "boolean") kbMode = s2.kb;
+      }
+    } else {
+      var old = JSON.parse(localStorage.getItem(OLD_KEY));
+      if (old && Array.isArray(old.data)) {
+        old.data.forEach(function (row, rr) {
+          if (Array.isArray(row) && rr < ROWS) row.forEach(function (v, cc) { if (cc < COLS && typeof v === "string") data[rr][cc] = v; });
+        });
+        if (old.dir === "right") dir = "right";
+        if (typeof old.pause === "number" && old.pause >= 500 && old.pause <= 3000) pauseMs = old.pause;
+      }
+    }
+  } catch (e) {}
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try {
+        var cells = {};
+        for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) if (data[r][c]) cells[r + "," + c] = data[r][c];
+        localStorage.setItem(KEY, JSON.stringify({ cells: cells, dir: dir, pause: pauseMs, kb: $("kbMode").checked }));
+      } catch (e) {}
+    }, 500);
+  }
+
+  function setStatus(text, isErr) {
+    var el = $("status");
+    el.textContent = text;
+    el.classList.toggle("err", !!isErr);
+  }
+
+  /* ---------- virtual grid ---------- */
+  var hdrHtml = "<div class='corner'></div>";
+  for (var hc = 0; hc < COLS; hc++) hdrHtml += "<div>" + colName(hc) + "</div>";
+  $("hdr").innerHTML = hdrHtml;
+
+  function makeRow(r) {
+    var row = document.createElement("div");
+    row.className = "rw";
+    row.style.top = (r * ROWH) + "px";
+    var rn = document.createElement("div");
+    rn.className = "rn";
+    rn.textContent = String(r + 1);
+    row.appendChild(rn);
+    for (var c = 0; c < COLS; c++) {
+      var cl = document.createElement("div");
+      cl.className = "cl";
+      cl.dataset.r = String(r);
+      cl.dataset.c = String(c);
+      cl.textContent = data[r][c];
+      row.appendChild(cl);
+    }
+    return row;
+  }
+
+  function renderRows() {
+    rafId = 0;
+    var h = sheet.clientHeight || 400;
+    var first = Math.max(0, Math.floor((sheet.scrollTop - HDRH) / ROWH) - BUF);
+    var last = Math.min(ROWS - 1, Math.ceil((sheet.scrollTop + h - HDRH) / ROWH) + BUF);
+    rendered.forEach(function (el, r) {
+      if (r < first || r > last) { el.remove(); rendered.delete(r); }
+    });
+    for (var r = first; r <= last; r++) {
+      if (!rendered.has(r)) {
+        var el = makeRow(r);
+        body.appendChild(el);
+        rendered.set(r, el);
+      }
+    }
+  }
+  function queueRender() { if (!rafId) rafId = requestAnimationFrame(renderRows); }
+  sheet.addEventListener("scroll", queueRender, { passive: true });
+  window.addEventListener("resize", queueRender);
+
+  function cellEl(r, c) {
+    var row = rendered.get(r);
+    return row ? row.children[c + 1] : null;
+  }
+
+  function paint(r, c) {
+    var v = data[r][c];
+    var ce = cellEl(r, c);
+    if (ce && ce.textContent !== v) ce.textContent = v;
+    if (r === cur.r && c === cur.c) {
+      var live = !!partial;
+      var shown = v;
+      if (live) shown = v + (v && !/\s$/.test(v) && !/^\s/.test(partial) ? " " : "") + partial;
+      if (ed.value !== shown) ed.value = shown;
+      ed.classList.toggle("live", live);
+      ed.placeholder = !shown && r === 0 && c === 0 ? "Gapiring yoki yozing" : "";
+    }
+  }
+
+  function ensureVisible(r, c) {
+    var top = HDRH + r * ROWH, bottom = top + ROWH;
+    if (top < sheet.scrollTop + HDRH) sheet.scrollTop = top - HDRH;
+    else if (bottom > sheet.scrollTop + sheet.clientHeight) sheet.scrollTop = bottom - sheet.clientHeight;
+    var left = RNW + c * COLW, right = left + COLW;
+    if (left < sheet.scrollLeft + RNW) sheet.scrollLeft = left - RNW;
+    else if (right > sheet.scrollLeft + sheet.clientWidth) sheet.scrollLeft = right - sheet.clientWidth;
+    queueRender();
+  }
+
+  function setActive(r, c, scroll) {
+    cur = { r: r, c: c };
+    ed.style.transform = "translate(" + (RNW + c * COLW) + "px," + (r * ROWH) + "px)";
+    $("cellName").textContent = colName(c) + (r + 1);
+    ed.value = data[r][c];
+    ed.classList.remove("live");
+    paint(r, c);
+    if (scroll) ensureVisible(r, c);
+  }
+
+  function moveTo(r, c) {
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+    partial = "";
+    clearTimers();
+    setActive(r, c, true);
+  }
+
+  body.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest(".cl") : null;
+    if (!t) return;
+    var old = cur;
+    partial = "";
+    clearTimers();
+    setActive(Number(t.dataset.r), Number(t.dataset.c), false);
+    paint(old.r, old.c);
+    ed.focus();
+  });
+
+  ed.addEventListener("input", function () {
+    if (partial) { partial = ""; clearTimers(); }
+    data[cur.r][cur.c] = ed.value;
+    ed.classList.remove("live");
+    var ce = cellEl(cur.r, cur.c);
+    if (ce) ce.textContent = ed.value;
+    scheduleSave();
+    if ($("kbMode").checked) {
+      clearTimeout(kbTimer);
+      kbTimer = setTimeout(kbAdvance, pauseMs);
+    }
+  });
+
+  ed.addEventListener("keydown", function (ev) {
+    var r = cur.r, c = cur.c;
+    if (ev.key === "Enter" || ev.key === "ArrowDown") { ev.preventDefault(); moveTo(ev.shiftKey ? r - 1 : r + 1, c); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); moveTo(r - 1, c); }
+    else if (ev.key === "Tab") { ev.preventDefault(); moveTo(r, ev.shiftKey ? c - 1 : c + 1); }
+    else if (ev.key === "ArrowLeft" && ed.selectionStart === 0 && ed.selectionEnd === 0) { ev.preventDefault(); moveTo(r, c - 1); }
+    else if (ev.key === "ArrowRight" && ed.selectionStart === ed.value.length && ed.selectionEnd === ed.value.length) { ev.preventDefault(); moveTo(r, c + 1); }
+  });
+
+  /* ---------- advancing ---------- */
+  function clearTimers() { clearTimeout(timer); clearTimeout(fallbackTimer); clearTimeout(kbTimer); }
+  function armPause() { clearTimers(); timer = setTimeout(advance, pauseMs); }
+  function armFallback() { clearTimers(); fallbackTimer = setTimeout(advance, pauseMs + 1500); }
+
+  function appendText(t) {
+    var v = data[cur.r][cur.c];
+    if (!v.trim()) t = t.replace(/^\s+/, "");
+    else if (!/\s$/.test(v) && !/^\s/.test(t)) t = " " + t;
+    data[cur.r][cur.c] = v + t;
+    scheduleSave();
+  }
+
+  function nextPos() {
+    var r = cur.r, c = cur.c;
+    if (dir === "down") { r++; } else { c++; if (c >= COLS) { c = 0; r++; } }
+    if (r >= ROWS) return null;
+    return { r: r, c: c };
+  }
+
+  function advance(focusEd) {
+    clearTimers();
+    if (partial) { appendText(partial); partial = ""; }
+    var old = cur;
+    paint(old.r, old.c);
+    if (!data[old.r][old.c].trim()) return;
+    var p = nextPos();
+    if (!p) { setStatus("Jadvalning oxiriga yetdingiz (1000 qator).", false); return; }
+    setActive(p.r, p.c, true);
+    if (focusEd === true) ed.focus();
+  }
+  function kbAdvance() { advance(true); }
+
+  /* ---------- dictation ---------- */
+  function onPartial(e) {
+    var t = e && e.text ? e.text : "";
+    if (!t) { partial = ""; paint(cur.r, cur.c); return; }
+    partial = t;
+    paint(cur.r, cur.c);
+    armFallback();
+  }
+
+  function onFinal(e) {
+    var t = e && e.text ? e.text : "";
+    partial = "";
+    if (t.trim()) appendText(t);
+    paint(cur.r, cur.c);
+    armPause();
+  }
+
+  var ERR = {
+    not_granted: "Mikrofonga ruxsat berilmadi. Brauzer sozlamalaridan mikrofonga ruxsat bering.",
+    dismissed: "Ruxsat so'rovi yopildi. Mikrofon tugmasini yana bosing.",
+    unavailable: "Bu til yoki hisob uchun ovozli kiritish ishlamadi. Boshqa til tanlab ko'ring.",
+    rate_limited: "Hozir band. Birozdan keyin qayta urinib ko'ring.",
+    upstream_error: "Mikrofon yoki nutqni aniqlash xizmatida xatolik chiqdi.",
+    no_gesture: "Mikrofon tugmasini qayta bosing.",
+    invalid_argument: "Til sozlamasi noto'g'ri. Boshqa til tanlang."
+  };
+
+  function onState(e) {
+    var s = e.state, btn = $("mic"), txt = $("micText");
+    btn.classList.toggle("on", s === "listening");
+    if (s === "idle") {
+      clearTimers();
+      if (partial) { partial = ""; paint(cur.r, cur.c); }
+      txt.textContent = "Gapirishni boshlash";
+      btn.setAttribute("aria-pressed", "false");
+      if (e.reason && ERR[e.reason]) setStatus(ERR[e.reason], true);
+      else if (e.reason === "hidden") setStatus("Sahifa yashirildi, ovoz to'xtadi. Qayta boshlang.", false);
+      else if (e.reason === "time_limit") setStatus("Bir seans 60 daqiqagacha davom etadi. Qayta boshlang.", false);
+      else if (e.reason) setStatus("To'xtatildi. Tayyor bo'lsangiz, qayta boshlang.", false);
+    } else {
+      btn.setAttribute("aria-pressed", "true");
+      if (s === "starting") { txt.textContent = "Ruxsat so'ralmoqda"; setStatus("Mikrofon ochilmoqda…", false); }
+      if (s === "listening") { txt.textContent = "Tinglanmoqda, to'xtatish"; updateListeningHint(); }
+      if (s === "finishing") { txt.textContent = "Tugatilmoqda"; setStatus("Oxirgi so'zlar yozilmoqda…", false); }
+    }
+  }
+
+  function fmtPause(ms) { return (ms / 1000).toFixed(1).replace(".", ",") + " s"; }
+  function updateListeningHint() {
+    if (dict && dict.active()) setStatus("Tinglanmoqda. " + fmtPause(pauseMs) + " jim qolsangiz, keyingi katakka o'tadi.", false);
+  }
+
+  /* ---------- controls ---------- */
+  function setDir(d) {
+    dir = d;
+    $("dirDown").setAttribute("aria-pressed", String(d === "down"));
+    $("dirRight").setAttribute("aria-pressed", String(d === "right"));
+    scheduleSave();
+  }
+  $("dirDown").addEventListener("click", function () { setDir("down"); });
+  $("dirRight").addEventListener("click", function () { setDir("right"); });
+
+  $("pause").value = String(pauseMs);
+  $("pauseVal").textContent = fmtPause(pauseMs);
+  $("pause").addEventListener("input", function (ev) {
+    pauseMs = Number(ev.target.value);
+    $("pauseVal").textContent = fmtPause(pauseMs);
+    updateListeningHint();
+    scheduleSave();
+  });
+
+  $("kbMode").addEventListener("change", function () {
+    clearTimeout(kbTimer);
+    if ($("kbMode").checked) { setStatus("Katakka bosing, klaviaturadagi mikrofon tugmasini bosib gapiring. Yozish to'xtagach keyingi katakka o'taman.", false); ed.focus(); }
+    scheduleSave();
+  });
+
+  $("mic").addEventListener("click", function () {
+    if (!dict) return;
+    if (dict.active()) { dict.stop().catch(function () {}); return; }
+    var lang = $("lang").value;
+    var p = lang ? dict.start({ language: lang }) : dict.start();
+    p.catch(function (err) {
+      var code = err && err.code;
+      if (code === "stopped") return;
+      setStatus(ERR[code] || "Ovozli kiritishni boshlab bo'lmadi.", true);
+    });
+  });
+
+  /* ---------- export ---------- */
+  function usedBounds() {
+    var mr = -1, mc = -1;
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      if (data[r][c].trim()) { if (r > mr) mr = r; if (c > mc) mc = c; }
+    }
+    return { r: mr, c: mc };
+  }
+  function toTSV() {
+    var b = usedBounds(), out = [];
+    for (var r = 0; r <= b.r; r++) {
+      var line = [];
+      for (var c = 0; c <= b.c; c++) line.push(data[r][c].replace(/[\t\r\n]+/g, " ").trim());
+      out.push(line.join("\t"));
+    }
+    return out.join("\n");
+  }
+  $("copy").addEventListener("click", function () {
+    var text = toTSV();
+    if (!text) { setStatus("Nusxa olish uchun avval kataklarni to'ldiring.", false); return; }
+    var box = $("fallbackBox");
+    function showFallback() {
+      box.style.display = "flex";
+      var ta = $("fallbackText");
+      ta.value = text;
+      ta.focus();
+      ta.select();
+      setStatus("Avtomatik nusxa olinmadi. Pastdagi matn belgilandi, Ctrl+C bosing.", true);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        box.style.display = "none";
+        setStatus("Nusxa olindi. Excel yoki Google Sheets'da A1 katakni tanlab Ctrl+V bosing.", false);
+      }, showFallback);
+    } else showFallback();
+  });
+
+  function resetClearBtn() {
+    var btn = $("clear");
+    btn.classList.remove("danger");
+    btn.textContent = "Tozalash";
+  }
+  $("clear").addEventListener("click", function () {
+    var btn = $("clear");
+    if (!btn.classList.contains("danger")) {
+      btn.classList.add("danger");
+      btn.textContent = "Hammasi o'chadi. Yana bosing";
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(resetClearBtn, 4000);
+      return;
+    }
+    clearTimeout(clearTimer);
+    resetClearBtn();
+    clearTimers();
+    partial = "";
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) data[r][c] = "";
+    rendered.forEach(function (el) { el.remove(); });
+    rendered.clear();
+    sheet.scrollTop = 0;
+    sheet.scrollLeft = 0;
+    renderRows();
+    setActive(0, 0, false);
+    scheduleSave();
+    setStatus("Jadval tozalandi.", false);
+  });
+
+  /* ---------- start ---------- */
+  setDir(dir);
+  renderRows();
+  setActive(0, 0, false);
+  requestAnimationFrame(renderRows);
+  $("kbMode").checked = kbMode === true;
+
+  function hideVoice() {
+    $("mic").closest(".ctl").hidden = true;
+    $("lang").closest(".ctl").hidden = true;
+  }
+
+  var uc = window.claude && window.claude.use ? window.claude.use("dictation") : Promise.resolve(null);
+  Promise.resolve(uc).then(function (d) {
+    if (!d) {
+      hideVoice();
+      if (kbMode === null) $("kbMode").checked = true;
+      setStatus("Katakka bosing va klaviaturadagi mikrofon tugmasi bilan gapiring. Yozish to'xtagach keyingi katakka o'taman.", false);
+      return;
+    }
+    dict = d;
+    d.onPartial(onPartial);
+    d.onFinal(onFinal);
+    d.onState(onState);
+    $("mic").disabled = false;
+    $("micText").textContent = "Gapirishni boshlash";
+    setStatus("Tayyor. Katakni tanlang va mikrofonni bosing.", false);
+  }, function () {
+    hideVoice();
+    if (kbMode === null) $("kbMode").checked = true;
+    setStatus("Katakka bosing va klaviaturadagi mikrofon tugmasi bilan gapiring. Yozish to'xtagach keyingi katakka o'taman.", false);
+  });
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
+</script>
+</body>
+</html>
