@@ -1,0 +1,21 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "uz.muhammadziyo.ovozlijadval"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "uz.muhammadziyo.ovozlijadval"
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+
+    sourceSets {
+        main.assets.srcDirs = ["../"]
+        main.assets.include("index.html", "android-speech.js", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png")
+    }
+}
