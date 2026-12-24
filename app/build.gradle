@@ -2,6 +2,13 @@ plugins {
     id "com.android.application"
 }
 
+def generateWebAssets = tasks.register("generateWebAssets", Sync) {
+    from(rootProject.projectDir) {
+        include "index.html", "android-speech.js", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png"
+    }
+    into(layout.buildDirectory.dir("generated/assets/webapp"))
+}
+
 android {
     namespace "uz.muhammadziyo.ovozlijadval"
     compileSdk 35
@@ -15,7 +22,10 @@ android {
     }
 
     sourceSets {
-        main.assets.srcDirs = ["../"]
-        main.assets.include("index.html", "android-speech.js", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png")
+        main.assets.srcDir(generateWebAssets)
     }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(generateWebAssets)
 }
