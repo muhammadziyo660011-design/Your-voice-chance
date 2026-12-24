@@ -13,16 +13,17 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     private static final int AUDIO_PERMISSION_REQUEST = 1;
+    private static final int SPEECH_ACTIVITY_REQUEST = 2;
     private WebView webView;
     private SpeechRecognizer recognizer;
     private String requestedLanguage = "en-US";
+    private boolean fallbackRequested = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,9 +93,10 @@ public class MainActivity extends Activity {
 
     private void startRecognition() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            callJs("__androidSpeechError('service-not-allowed');__androidSpeechEnd()");
+            startSpeechActivity();
             return;
         }
+        fallbackRequested = false;
         if (recognizer != null) recognizer.destroy();
         recognizer = SpeechRecognizer.createSpeechRecognizer(this);
         recognizer.setRecognitionListener(new RecognitionListener() {
@@ -104,7 +106,12 @@ public class MainActivity extends Activity {
             @Override public void onBufferReceived(byte[] buffer) {}
             @Override public void onEndOfSpeech() {}
             @Override public void onError(int error) {
-                callJs("__androidSpeechError(" + JSONObject.quote(mapError(error)) + ");__androidSpeechEnd()");
+                String mapped = mapError(error);
+                if (!fallbackRequested && (mapped.equals("network") || mapped.equals("service-not-allowed") || mapped.equals("no-speech"))) {
+                    runOnUiThread(MainActivity.this::startSpeechActivity);
+                    return;
+                }
+                callJs("__androidSpeechError(" + JSONObject.quote(mapped) + ");__androidSpeechEnd()");
             }
             @Override public void onResults(Bundle results) {
                 sendResults(results, true);
@@ -133,7 +140,41 @@ public class MainActivity extends Activity {
         if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) return "network";
         if (error == SpeechRecognizer.ERROR_AUDIO) return "audio-capture";
         if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) return "language-not-supported";
+        if (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_SERVER) return "service-not-allowed";
         return "no-speech";
+    }
+
+    private void startSpeechActivity() {
+        if (fallbackRequested) return;
+        fallbackRequested = true;
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, requestedLanguage);
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Gapiring...");
+        try {
+            startActivityForResult(intent, SPEECH_ACTIVITY_REQUEST);
+        } catch (Exception e) {
+            fallbackRequested = false;
+            callJs("__androidSpeechError('service-not-allowed');__androidSpeechEnd()");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != SPEECH_ACTIVITY_REQUEST) return;
+        fallbackRequested = false;
+        if (resultCode != Activity.RESULT_OK || data == null) {
+            callJs("__androidSpeechError('dismissed');__androidSpeechEnd()");
+            return;
+        }
+        ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (matches == null || matches.isEmpty()) {
+            callJs("__androidSpeechError('no-speech');__androidSpeechEnd()");
+            return;
+        }
+        callJs("__androidSpeechResult(" + JSONObject.quote(matches.get(0)) + ",true);__androidSpeechEnd()");
     }
 
     private void callJs(String script) {
